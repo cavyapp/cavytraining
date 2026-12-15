@@ -17,8 +17,8 @@
 :root[data-dark="1"]{--bg:#130E22;--card:#1D1633;--ln:#2E2548;--ink:#F1ECFA;--mut:#A89FC2;--soft:#261D40}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{background:var(--bg);color:var(--ink);font-family:'Inter Tight',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-html{overflow-x:hidden;max-width:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
-body{min-height:100vh;min-height:100dvh;overflow-x:hidden;max-width:100%;overscroll-behavior-x:none}
+html{overflow-x:hidden;max-width:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation;overscroll-behavior-y:none}
+body{min-height:100vh;min-height:100dvh;overflow-x:clip;max-width:100%;overscroll-behavior:none;position:relative}
 input,select,textarea{font-size:16px!important}button,a,[data-act]{touch-action:manipulation}
 button,input,textarea,select{font:inherit;color:inherit}
 em,.ser{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400}
@@ -34,7 +34,7 @@ h1{font-size:32px;font-weight:600;letter-spacing:-.02em;line-height:1.1;margin:2
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:99px;background:var(--g);color:var(--on);font-weight:700;font-size:16px;cursor:pointer;padding:0 20px}
 .btn.o{background:transparent;color:var(--c);border:2px solid var(--c)}
 html[data-dark="1"] .btn.o{color:var(--pop);border-color:var(--pop)}
-.btn.s{min-height:44px;font-size:14px;width:auto}
+.btn.s{min-height:44px;font-size:14px;width:auto;min-width:0;padding:0 16px}
 .btn.d{background:transparent;color:#C62A47;border:2px solid #C62A47}
 .row{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--ln);border-radius:20px;padding:12px;margin-bottom:10px;cursor:pointer;width:100%;text-align:left}
 .row .i{flex:1;line-height:1.3;min-width:0}.row .i b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row .i span{font-size:13px;color:var(--mut)}
@@ -42,6 +42,10 @@ html[data-dark="1"] .btn.o{color:var(--pop);border-color:var(--pop)}
 .bdg{display:inline-flex;gap:4px}.bdg i{font-style:normal;font-size:12px;font-weight:700;background:var(--g);color:var(--on);border-radius:8px;padding:2px 7px}
 .fld{display:block;margin-bottom:12px}.fld>span{display:block;font-size:12px;color:var(--mut);margin-bottom:4px;font-weight:500}
 .in{width:100%;min-height:48px;border:1px solid var(--ln);border-radius:14px;background:var(--card);padding:10px 14px;font-size:16px}
+.in,.fld,.card,.row{min-width:0;max-width:100%}.fld{overflow:visible}select.in{text-overflow:ellipsis}
+input[type=time].in,input[type=date].in,input[type=month].in,input[type=datetime-local].in{display:block;width:100%;min-width:0;max-width:100%;min-height:48px;text-align:left;-webkit-appearance:none;appearance:none;line-height:1.2}
+input[type=time].in::-webkit-date-and-time-value,input[type=date].in::-webkit-date-and-time-value{text-align:left;min-height:1.2em;margin:0}
+[style*=grid-template-columns]>*{min-width:0}
 textarea.in{min-height:64px;resize:vertical}
 .in:focus{outline:2px solid var(--c);border-color:transparent}
 .tabs{display:flex;gap:8px;margin-bottom:14px}
@@ -255,7 +259,7 @@ body.lock{position:fixed;left:0;right:0;width:100%;overflow:hidden}.sheetbg{over
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,doc,getDoc,setDoc,deleteDoc,collection,query,where,getDocs} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const VER='30';
+const VER='31';
 const fb=initializeApp({apiKey:"AIzaSyAM7rVZUCXoJyc33fEPX-nUXO3Dwy9dhmE",authDomain:"cavy-training.firebaseapp.com",projectId:"cavy-training",storageBucket:"cavy-training.firebasestorage.app",messagingSenderId:"1064466932136",appId:"1:1064466932136:web:a34ef0deeeb7d877663d9d"});
 const auth=getAuth(fb),db=getFirestore(fb);
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -628,7 +632,7 @@ async function agCarrega(){try{const sn=await getDoc(doc(db,'agenda',S.user.uid)
  S.agr=R.sort((a,b)=>(a.data+a.hora<b.data+b.hora?-1:1))}catch(e){S.agc=S.agc||{dur:60,ant:2,dias:{}};S.agr=[];toast('Erro ao carregar a agenda: '+(e.code||e.message),4000)}render()}
 function vAgenda(){if(!S.agc){setTimeout(agCarrega,0);return `<p class="k">Agenda</p><h1>Sua <em>agenda</em></h1><p class="hint">Carregando…</p>`}
  const c=S.agc,R=S.agr||[],P=R.filter(r=>r.st==='pendente'),C=R.filter(r=>r.st==='confirmada');
- const rr=r=>`<div class="card" style="padding:12px"><b>${DABR[new Date(r.data+'T12:00:00').getDay()]} ${fdata(r.data).slice(0,5)} às ${r.hora}</b><p class="hint" style="margin:2px 0 8px">${esc((r.c||{}).nome||'')}${(r.c||{}).tel?' · '+esc(r.c.tel):''}</p><div style="display:flex;gap:8px">${r.st==='pendente'?`<button class="btn s" style="flex:1" data-act="agAcao" data-id="${r.id}" data-v="confirmada">Confirmar</button><button class="btn o s" style="flex:1" data-act="agAcao" data-id="${r.id}" data-v="recusada">Recusar</button>`:`<button class="btn o s" style="flex:1" data-act="agAcao" data-id="${r.id}" data-v="cancelada">Cancelar aula</button>`}${(r.c||{}).tel?`<button class="btn o s" data-act="agZap" data-id="${r.id}" aria-label="WhatsApp">WhatsApp</button>`:''}</div></div>`;
+ const rr=r=>`<div class="card" style="padding:12px"><b>${DABR[new Date(r.data+'T12:00:00').getDay()]} ${fdata(r.data).slice(0,5)} às ${r.hora}</b><p class="hint" style="margin:2px 0 8px">${esc((r.c||{}).nome||'')}${(r.c||{}).tel?' · '+esc(r.c.tel):''}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${r.st==='pendente'?`<button class="btn s" style="flex:1 1 96px" data-act="agAcao" data-id="${r.id}" data-v="confirmada">Confirmar</button><button class="btn o s" style="flex:1 1 96px" data-act="agAcao" data-id="${r.id}" data-v="recusada">Recusar</button>`:`<button class="btn o s" style="flex:1 1 96px" data-act="agAcao" data-id="${r.id}" data-v="cancelada">Cancelar aula</button>`}${(r.c||{}).tel?`<button class="btn o s" data-act="agZap" data-id="${r.id}" aria-label="WhatsApp">WhatsApp</button>`:''}</div></div>`;
  return `<p class="k">Agenda</p><h1>Sua <em>agenda</em></h1>
  <div class="card"><b>Link de agendamento</b><p class="hint" style="margin-top:4px">Qualquer pessoa pode pedir um horário por este link. Você confirma cada pedido.</p><div class="lnk">${esc(agLink())}</div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn o s" style="flex:1" data-act="agCopiar">Copiar</button><button class="btn s" style="flex:1" data-act="agEnviarLink">Enviar</button></div></div>
  <p class="k" style="margin:16px 0 8px">Pedidos para confirmar · ${P.length}</p>${P.length?P.map(rr).join(''):'<p class="hint" style="margin-bottom:10px">Nenhum pedido no momento.</p>'}
@@ -721,7 +725,7 @@ const avFotoH=k=>{const u=(S.av.fotos||{})[k];return u?`<img src="${u}" alt=""><
 function shAv(){const A=S.av,a=S.alunos.find(x=>x.id===A.alunoId)||{};
  return `<h2>${A.id?'Editar avaliação':'Nova avaliação'}</h2><p class="hint" style="margin-bottom:10px">${esc(a.nome||'')}. Preencha só o que você medir. O aluno vê os resultados no app dele.</p><label class="fld"><span>Data da avaliação</span><input class="in" type="date" data-bind="av" data-f="@data" value="${A.data}"></label>`+
  AVS.map((s2,si)=>`<details class="avd" ${si<1?'open':''}><summary>${s2[0]}</summary>${s2[1].map(avField).join('')}</details>`).join('')+
- `<details class="avd"><summary>Fotos</summary><p class="hint" style="margin-bottom:8px">Opcional. As fotos ficam visíveis para o aluno.</p>${FOTOS.map(f=>`<div class="fld"><span>${f[1]}</span><div id="avp_${f[0]}" class="avph">${avFotoH(f[0])}</div><input type="file" accept="image/*" data-avf="${f[0]}"></div>`).join('')}</details>
+ `<details class="avd"><summary>Fotos</summary><p class="hint" style="margin-bottom:8px">Opcional. As fotos ficam visíveis para o aluno.</p>${FOTOS.map(f=>`<div class="fld"><span>${f[1]}</span><div id="avp_${f[0]}" class="avph">${avFotoH(f[0])}</div><input type="file" accept="image/*" data-avf="${f[0]}" style="width:100%;max-width:100%;min-width:0;font-size:14px"></div>`).join('')}</details>
  <div class="card" id="avcalc" style="margin-top:12px"><b>Cálculos automáticos</b>${avCalcHtml()}</div><button class="btn" data-act="avSalvar">Salvar avaliação</button>${A.id?`<button class="btn d" style="margin-top:10px" data-act="avDel" data-id="${A.id}">Excluir avaliação</button>`:''}<button class="btn o" style="margin-top:10px" data-act="avLista" data-id="${A.alunoId}">Voltar</button>`}
 function avFoto(k,f){if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=720,sc=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.av.fotos=S.av.fotos||{};S.av.fotos[k]=c.toDataURL('image/jpeg',.68);const p=$('#avp_'+k);if(p)p.innerHTML=avFotoH(k)};im.src=r.result};r.readAsDataURL(f)}
 async function avSalvar(){const A=S.av;if(!A.data)return toast('Informe a data da avaliação');const a=S.alunos.find(x=>x.id===A.alunoId);if(!a)return;if(!a.email)return toast('Cadastre o e-mail do aluno para ele ver a avaliação.',3500);
