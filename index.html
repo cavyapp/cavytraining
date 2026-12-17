@@ -264,7 +264,7 @@ body.lock{position:fixed;left:0;right:0;width:100%;overflow:hidden}.sheetbg{over
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,doc,getDoc,setDoc,deleteDoc,collection,query,where,getDocs} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const VER='38';
+const VER='39';
 const fb=initializeApp({apiKey:"AIzaSyAM7rVZUCXoJyc33fEPX-nUXO3Dwy9dhmE",authDomain:"cavy-training.firebaseapp.com",projectId:"cavy-training",storageBucket:"cavy-training.firebasestorage.app",messagingSenderId:"1064466932136",appId:"1:1064466932136:web:a34ef0deeeb7d877663d9d"});
 const auth=getAuth(fb),db=getFirestore(fb);
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -364,6 +364,8 @@ const howBody=x=>`<div class="how"><div class="im1"><img src="ex/${x.id}.jpg" al
 function howHtml(e){const x=libById(e.lid);if(!x)return '';const o=(S.open||{})[e.id];return `<button class="btn o s" style="margin-top:10px;width:100%" data-act="how" data-k="${e.id}">${o?'Esconder':'Ver'} como fazer</button>`+(o?howBody(x):'')}
 const CLN=()=>location.pathname.replace(/index\.html$/,'')==='/',BASEU=()=>location.origin+location.pathname.replace(/index\.html$/,''),SLR=/^[a-z0-9-]{3,20}$/;
 const alink=()=>{const s=S.prof.slug||S.user.uid;return CLN()&&SLR.test(s)?location.origin+'/'+s:BASEU()+'?p='+s};
+const hpNum=v=>parseFloat(String(v==null?'':v).replace(/\./g,'').replace(',','.'))||0;
+const hpHtml=h=>{h=h||{};const ren=hpNum(h.ren),cus=hpNum(h.cus),hor=hpNum(h.hor),oc=hpNum(h.oc==null||h.oc===''?80:h.oc);const base=hor*4.33*Math.min(100,Math.max(1,oc))/100;if(!(ren+cus>0&&base>0))return '<p class="hint" style="margin:10px 0 0">Preencha os campos para ver o valor da sua hora.</p>';const v=(ren+cus)/base;return `<div style="margin-top:12px;padding:14px;border-radius:14px;background:var(--soft)"><p class="hint" style="margin:0">Sua hora deve valer pelo menos</p><div style="font-size:30px;font-weight:800;line-height:1.2">${brl(v)}</div><p class="hint" style="margin:6px 0 0">Pacote mínimo por aluno ao mês: 4 aulas ${brl(v*4)} · 8 aulas ${brl(v*8)} · 12 aulas ${brl(v*12)}</p></div>`};
 function vConfig(){const p=S.prof,m=p.dark||'0';
  return `<p class="k">Configurações</p><h1>Apa<em>rência</em></h1>
  <div class="card"><b>Seu estúdio</b><label class="fld" style="margin-top:10px"><span>Nome que o aluno vê</span><input class="in" data-bind="pnome" value="${esc(p.nome||S.user.displayName||'')}"></label>
@@ -372,6 +374,9 @@ function vConfig(){const p=S.prof,m=p.dark||'0';
  <div class="card"><b>Link do aluno</b><p class="hint" style="margin-top:6px">Envie este link. O aluno entra com o Google e vê o treino dele. O e-mail precisa ser o mesmo cadastrado em Alunos.</p><div class="lnk">${esc(alink())}</div><label class="fld" style="margin-top:10px"><span>Nome do seu link (3 a 20 letras, números ou hífen)</span><input class="in" id="slp" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="ex.: anafit" value="${esc(p.slug||'')}"></label><button class="btn o s" style="margin:8px 0 12px" data-act="saveSlugP">Salvar nome do link</button><div style="display:flex;gap:8px"><button class="btn o s" style="flex:1" data-act="copyLink">Copiar</button><button class="btn s" style="flex:1" data-act="shareLink">Enviar</button></div></div>
  <div class="card"><b>Minha assinatura</b><p class="hint" style="margin:6px 0 10px">${esc(asInfo())}</p><div style="display:flex;gap:8px">${PAY_URL&&!isAdm()?'<button class="btn o s" style="flex:1" data-act="planos">Ver planos</button>':''}${isAdm()?'<button class="btn s" style="flex:1" data-act="admOpen">Painel de assinaturas</button>':''}</div></div>
  <div class="card"><b>Cobrança</b><p class="hint" style="margin:6px 0 10px">Sua chave Pix vai na mensagem de cobrança do WhatsApp. Ela fica só na sua conta.</p><label class="fld"><span>Chave Pix</span><input class="in" data-bind="ppix" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(p.pix||'')}" placeholder="E-mail, telefone, CPF ou chave aleatória"></label></div>
+ <div class="card"><b>Quanto vale sua hora</b><p class="hint" style="margin:6px 0 10px">Calcule o menor valor por aula para você ganhar o que precisa, já pagando seus custos.</p>
+ ${[['ren','Quanto quer ganhar por mês (R$)','3000'],['cus','Custos do mês: academia, transporte, celular… (R$)','500'],['hor','Horas de aula que você dá por semana','20'],['oc','Em quantos % dessas horas você realmente tem aluno','80']].map(([f,l,ph])=>`<label class="fld"><span>${l}</span><input class="in" inputmode="decimal" data-bind="hp" data-f="${f}" placeholder="${ph}" value="${esc((p.hp||{})[f]==null?'':(p.hp||{})[f])}"></label>`).join('')}
+ <div id="hpres">${hpHtml(p.hp)}</div></div>
  <div class="card"><b>Cores do app</b><div class="sw" style="margin-top:12px">${PALS.map((c,i)=>`<button data-act="pal" data-v="${i}" class="${(p.pal||0)===i?'on':''}" aria-label="Cor ${i+1}" style="background:linear-gradient(135deg,${c[1]},${c[0]})"></button>`).join('')}</div></div>
  <div class="card"><b>Cor de destaque</b><div class="sw" style="margin-top:12px">${ACCS.map(c=>`<button data-act="acc" data-v="${c}" class="${(p.acc||ACCS[0])===c?'on':''}" aria-label="Destaque ${c}" style="background:${c};border:1px solid var(--ln)"></button>`).join('')}</div></div>
  <div class="card"><b>Tema</b><div class="seg" style="margin-top:12px"><button data-act="dark" data-v="0" class="${m==='0'?'on':''}">Claro</button><button data-act="dark" data-v="1" class="${m==='1'?'on':''}">Escuro</button><button data-act="dark" data-v="a" class="${m==='a'?'on':''}">Automático</button></div></div>
@@ -955,6 +960,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.c
  else if(k==='agc'){S.agc[t.dataset.f]=t.value}
  else if(k==='agh'){S.agc.dias[t.dataset.d][t.dataset.f]=t.value}
  else if(k==='agn'){S.agb[t.dataset.f]=t.value}
+ else if(k==='hp'){S.prof.hp=S.prof.hp||{};S.prof.hp[t.dataset.f]=t.value;const r=$('#hpres');if(r)r.innerHTML=hpHtml(S.prof.hp);clearTimeout(S.pt);S.pt=setTimeout(saveProf,900)}
  else if(k==='ppix'){S.prof.pix=t.value;clearTimeout(S.pt);S.pt=setTimeout(saveProf,700)}
  else if(k==='av'){const f=t.dataset.f;if(f==='@data')S.av.data=t.value;else S.av.v[f]=t.value;const c=$('#avcalc');if(c)c.innerHTML='<b>Cálculos automáticos</b>'+avCalcHtml()}
  else if(k==='nd'){S.nd[t.dataset.f]=t.value}
