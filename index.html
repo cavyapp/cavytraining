@@ -263,7 +263,7 @@ body.lock{position:fixed;left:0;right:0;width:100%;overflow:hidden}.sheetbg{over
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,doc,getDoc,setDoc,deleteDoc,collection,query,where,getDocs} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const VER='34';
+const VER='35';
 const fb=initializeApp({apiKey:"AIzaSyAM7rVZUCXoJyc33fEPX-nUXO3Dwy9dhmE",authDomain:"cavy-training.firebaseapp.com",projectId:"cavy-training",storageBucket:"cavy-training.firebasestorage.app",messagingSenderId:"1064466932136",appId:"1:1064466932136:web:a34ef0deeeb7d877663d9d"});
 const auth=getAuth(fb),db=getFirestore(fb);
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -303,6 +303,22 @@ async function load(){
  S.prof=p.exists()?p.data():{};S.alunos=a.exists()?(a.data().lista||[]):[];await carregaAssin();try{await autoSlugP()}catch(_){}S.ready=true;theme();render()}
 const pubPerfil=()=>({nome:S.prof.nome||S.user.displayName||'Personal',logo:S.prof.logo||'',pal:S.prof.pal||0,acc:S.prof.acc||ACCS[0],dark:S.prof.dark||'0'});
 const saveProf=async()=>{try{await setDoc(doc(db,'users',S.user.uid),{...S.prof,email:S.user.email,nome:S.prof.nome||S.user.displayName||''},{merge:true});await setDoc(doc(db,'perfis',S.user.uid),pubPerfil())}catch(e){toast('Erro ao salvar: '+(e.code||e.message))}};
+const PUSH_URL="https://cavytraining-pay.cavy-suporte.workers.dev",PUSH_PUB="BMSb43ZfHc6WaT5Yrr_6skxUDNvFE8EDXMV_2Rm8DQjp8P4vqxkCjtBO612p55VIYV4VC14MZjv0SEOX6JZCUJA";
+const pushNotify=async id=>{if(!PUSH_URL)return;try{await fetch(PUSH_URL+'/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:await S.user.getIdToken(),id})})}catch(e){}};
+async function enablePush(){
+  if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!(matchMedia('(display-mode: standalone)').matches||navigator.standalone))return toast('No iPhone, instale o app antes: toque em Compartilhar e depois em Adicionar à Tela de Início.',5000);
+  if(!PUSH_URL)return toast('As notificações ainda não foram configuradas.');
+  if(!('Notification' in window)||!('serviceWorker' in navigator))return toast('Este navegador não suporta notificações.');
+  const p=await Notification.requestPermission();if(p!=='granted')return toast('Permissão negada.');
+  try{
+    const u8=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');const r=atob(s+'='.repeat((4-s.length%4)%4));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+    const reg=await navigator.serviceWorker.ready;let sb=await reg.pushManager.getSubscription();
+    if(!sb)sb=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(PUSH_PUB)});
+    const r=await fetch(PUSH_URL+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:await S.user.getIdToken(),sub:sb.toJSON()})});
+    if(!r.ok)throw new Error('servidor '+r.status);
+    try{localStorage.setItem('ct_push','1')}catch(e){}toast('Notificações ativadas.');render();
+  }catch(e){toast('Não foi possível ativar: '+(e.message||e),4000)}
+}
 const acId=(em)=>S.user.uid+'__'+em;
 async function pubAcesso(a,divs){if(!a.email)return;const al0=S.alunos.find(z=>z.id===a.id);if(al0&&al0.bloq)return;await setDoc(doc(db,'perfis',S.user.uid),pubPerfil());const d=divs||(await getDoc(ref('treinos',a.id))).data()?.divs||{};await setDoc(doc(db,'acesso',acId(a.email)),{pid:S.user.uid,email:a.email,alunoId:a.id,nome:a.nome,pn:S.prof.nome||S.user.displayName||'Personal',divs:d,upd:Date.now()})}
 const saveAlunos=async()=>{try{await setDoc(ref('dados','alunos'),{lista:S.alunos});return true}catch(e){toast('Erro ao salvar: '+(e.code||e.message));return false}};
@@ -650,6 +666,7 @@ function vAgenda(){if(!S.agc){setTimeout(agCarrega,0);return `<p class="k">Agend
  const rr=r=>`<div class="card" style="padding:12px"><b>${DABR[new Date(r.data+'T12:00:00').getDay()]} ${fdata(r.data).slice(0,5)} às ${r.hora}</b><p class="hint" style="margin:2px 0 8px">${esc((r.c||{}).nome||'')}${(r.c||{}).tel?' · '+esc(r.c.tel):''}${r.st==='pendente'?' · expira em '+Math.max(1,Math.ceil(((+r.criado||0)+PEND_MS-Date.now())/36e5))+' h':''}</p><div style="display:flex;gap:8px;flex-wrap:wrap">${r.st==='pendente'?`<button class="btn s" style="flex:1 1 96px" data-act="agAcao" data-id="${r.id}" data-v="confirmada">Confirmar</button><button class="btn o s" style="flex:1 1 96px" data-act="agAcao" data-id="${r.id}" data-v="recusada">Recusar</button><button class="btn o s" style="flex:1 1 96px" data-act="agBloq" data-id="${r.id}">Bloquear</button>`:`<button class="btn o s" style="flex:1 1 96px" data-act="agAcao" data-id="${r.id}" data-v="cancelada">Cancelar aula</button>`}${(r.c||{}).tel?`<button class="btn o s" style="width:auto;flex:none" data-act="agZap" data-id="${r.id}" aria-label="WhatsApp">WhatsApp</button>`:''}</div></div>`;
  return `<p class="k">Agenda</p><h1>Sua <em>agenda</em></h1>
  <div class="card"><b>Link de agendamento</b><p class="hint" style="margin-top:4px">Qualquer pessoa pode pedir um horário por este link. Você confirma cada pedido.</p><div class="lnk">${esc(agLink())}</div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn o s" style="flex:1" data-act="agCopiar">Copiar</button><button class="btn s" style="flex:1" data-act="agEnviarLink">Enviar</button></div></div>
+ ${(()=>{let on=0;try{on=localStorage.getItem('ct_push')}catch(e){}return on||!PUSH_URL?'':`<div class="card"><b>Notificações</b><p class="hint" style="margin:4px 0 10px">Receba um aviso no celular quando chegar um pedido de horário e quando um pedido estiver perto de expirar.</p><button class="btn s" data-act="ativaPush">Ativar notificações</button></div>`})()}
  <p class="k" style="margin:16px 0 8px">Pedidos para confirmar · ${P.length}</p>${P.length?P.map(rr).join(''):'<p class="hint" style="margin-bottom:10px">Nenhum pedido no momento.</p>'}
  <p class="k" style="margin:16px 0 8px">Próximas aulas · ${C.length}</p>${C.length?C.map(rr).join(''):'<p class="hint" style="margin-bottom:10px">Nenhuma aula confirmada.</p>'}
  <p class="k" style="margin:16px 0 8px">Folgas e bloqueios</p>
@@ -687,7 +704,7 @@ function vAg(){const b=S.agb;
 async function agEnviar(){const b=S.agb;if(!b.dt||!b.hr)return;const nm=(b.nm||'').trim(),tel=String(b.tel||'').replace(/\D/g,'');if(!nm)return toast('Informe seu nome');if(tel.length<10)return toast('Informe um WhatsApp com DDD');
  if((b.mine||[]).filter(r=>r.st==='pendente').length>=2)return toast('Você já tem 2 pedidos aguardando confirmação. Espere o personal responder.',4500);
  try{const k=await getDoc(doc(db,'bloqueios',b.pid+'_'+S.user.uid));if(k.exists())return toast('Não foi possível pedir horário com este personal.',4500)}catch(_){}
- const id=rid(b.pid,b.dt,b.hr);try{await setDoc(doc(db,'reservas',id),{pid:b.pid,uid:S.user.uid,data:b.dt,hora:b.hr,st:'pendente',criado:Date.now()});await setDoc(doc(db,'reservas',id,'contato','c'),{nome:nm.slice(0,60),tel:b.tel.trim().slice(0,20),email:mail()});toast('Pedido enviado! O personal vai confirmar.',3500);const k={nm:b.nm,tel:b.tel};await agLoad();S.agb.nm=k.nm;S.agb.tel=k.tel;render()}
+ const id=rid(b.pid,b.dt,b.hr);try{await setDoc(doc(db,'reservas',id),{pid:b.pid,uid:S.user.uid,data:b.dt,hora:b.hr,st:'pendente',criado:Date.now()});await setDoc(doc(db,'reservas',id,'contato','c'),{nome:nm.slice(0,60),tel:b.tel.trim().slice(0,20),email:mail()});pushNotify(id);toast('Pedido enviado! O personal vai confirmar.',3500);const k={nm:b.nm,tel:b.tel};await agLoad();S.agb.nm=k.nm;S.agb.tel=k.tel;render()}
  catch(e){toast('Esse horário acabou de ser pedido por outra pessoa. Escolha outro.',4000);await agLoad()}}
 /* ---- financeiro ---- */
 const brl=x=>'R$ '+(+x).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
@@ -850,6 +867,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='agD'){S.agb.dt=b.dataset.d;S.agb.hr=null;render()}
  else if(a==='agT'){S.agb.hr=b.dataset.h;render();setTimeout(()=>{const e=document.querySelector('[data-bind=agn]');if(e)e.scrollIntoView({block:'center'})},50)}
  else if(a==='agEnviar')agEnviar();
+ else if(a==='ativaPush')enablePush();
  else if(a==='agCancela'){if(!confirm('Cancelar este pedido?'))return;try{await setDoc(doc(db,'reservas',b.dataset.id),{st:'cancelada'},{merge:true});await agLoad()}catch(x){toast('Erro: '+(x.code||x.message),4000)}}
  else if(a==='asAceite'){S.aceite=!S.aceite;render()}
  else if(a==='trialGo')trialGo();
