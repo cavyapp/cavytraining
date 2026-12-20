@@ -264,7 +264,7 @@ body.lock{position:fixed;left:0;right:0;width:100%;overflow:hidden}.sheetbg{over
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,doc,getDoc,setDoc,deleteDoc,collection,query,where,getDocs} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const VER='40';
+const VER='41';
 const fb=initializeApp({apiKey:"AIzaSyAM7rVZUCXoJyc33fEPX-nUXO3Dwy9dhmE",authDomain:"cavy-training.firebaseapp.com",projectId:"cavy-training",storageBucket:"cavy-training.firebasestorage.app",messagingSenderId:"1064466932136",appId:"1:1064466932136:web:a34ef0deeeb7d877663d9d"});
 const auth=getAuth(fb),db=getFirestore(fb);
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -994,6 +994,31 @@ function navVoltar(){
  if(S.dv){S.dv=null;S.dd=null;render();return}
  if(ALUNO){if(S.at!=='treino'){S.at='treino';render()}}else if(S.tab!=='alunos'){S.tab='alunos';render()}}
 window.addEventListener('popstate',()=>{if(NI>0){NI--;return}NH=Math.max(0,NH-1);navVoltar();setTimeout(navSync,0)});
+</script>
+
+
+<script>
+(function(){try{
+var C={"nome": "Cavy Training", "pos": "", "hide": "^$", "t": [["Primeiros passos (personal)", ["Em Alunos, cadastre cada aluno com o nome e o e-mail do Google dele.", "Abra o aluno e monte o treino por divisão (A, B, C…), com exercícios, séries e repetições.", "Ao salvar, o treino é liberado para o aluno."]], ["Enviar o link ao aluno", ["Em Config, aba Perfil, copie o Link do aluno e envie pelo WhatsApp.", "O aluno entra com o Google usando o mesmo e-mail que você cadastrou.", "Você pode trocar o nome do link por algo fácil de lembrar."]], ["Agenda de aulas", ["A aba Agenda tem três partes: Agenda (calendário e compromissos do dia), Clientes (com busca) e Link e ajustes.", "Em Link e ajustes, defina seus horários, folgas e bloqueios e envie o link de agendamento.", "O aluno pede um horário. Você recebe a notificação e confirma, recusa ou cancela.", "Um pedido sem resposta por 12 horas libera o horário."]], ["Desafios e avaliações", ["Em Desafios, crie uma disputa, escolha os alunos liberados e acompanhe o ranking.", "Em cada aluno, registre avaliações físicas para ver a evolução."]], ["Cobrança e valor da sua hora", ["Em Config, aba Cobrança, salve sua chave Pix. Ela vai na mensagem de cobrança do WhatsApp.", "Ainda ali, use Quanto vale sua hora para descobrir o menor valor por aula que paga seus custos e a renda que você quer."]], ["Ativar notificações", ["Em Agenda, aba Link e ajustes, toque em Ativar notificações.", "No iPhone, primeiro abra no Safari, toque em Compartilhar e Adicionar à Tela de Início, e abra o app por esse ícone."]], ["Para o aluno", ["Entre com o Google usando o e-mail que o personal cadastrou.", "Abra o treino do dia, marque as séries e registre as cargas.", "Para marcar aula, use o link de agendamento do personal: escolha dia e horário e envie o pedido.", "Participe dos desafios liberados para você."]]], "k": "training"};
+if(new RegExp(C.hide).test(location.search+'|'+location.pathname))return;
+var st=document.createElement('style');
+st.textContent='#tutfab{position:fixed;top:calc(10px + env(safe-area-inset-top));right:10px;z-index:8000;width:36px;height:36px;border-radius:50%;border:1px solid var(--ln,#e3dff0);background:var(--card,#fff);color:var(--ink,#1c1a2e);font:700 16px/1 Inter Tight,system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(40,20,80,.12);display:flex;align-items:center;justify-content:center;padding:0}#tutfab i{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#E0489E;border:2px solid var(--card,#fff)}'
++'#tutov{position:fixed;inset:0;z-index:9000;background:var(--bg,#f6f3fc);overflow:auto;-webkit-overflow-scrolling:touch;font-family:Inter Tight,system-ui,sans-serif;color:var(--ink,#1c1a2e)}#tutov .w{max-width:560px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}'
++'#tutov .h{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}#tutov h2{margin:0;font-size:24px;font-weight:800}#tutov .x{width:40px;height:40px;border-radius:50%;border:1px solid var(--ln,#e3dff0);background:var(--card,#fff);font-size:20px;cursor:pointer;color:inherit}'
++'#tutov details{background:var(--card,#fff);border:1px solid var(--ln,#e3dff0);border-radius:16px;margin-bottom:10px;padding:0 16px}#tutov summary{cursor:pointer;font-weight:700;font-size:16px;padding:16px 0;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}#tutov summary::-webkit-details-marker{display:none}#tutov summary:after{content:"+";font-size:22px;font-weight:400;color:var(--mut,#6b6785)}#tutov details[open] summary:after{content:"–"}'
++'#tutov ol{margin:0 0 16px;padding-left:22px;font-size:15px;line-height:1.5}#tutov li{margin-bottom:8px}#tutov p{font-size:14px;color:var(--mut,#6b6785);margin:16px 0 0;line-height:1.5}#tutov a{color:inherit;font-weight:600}'+(C.pos?'#tutfab{'+C.pos+'}':'');
+document.head.appendChild(st);
+var seen=0;try{seen=localStorage.getItem('tut_seen_'+C.k)}catch(e){}
+var b=document.createElement('button');b.id='tutfab';b.type='button';b.setAttribute('aria-label','Tutorial: como usar o app');b.innerHTML='?'+(seen?'':'<i></i>');
+function esc(s){return String(s).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function close(){var o=document.getElementById('tutov');if(o){o.remove();document.body.style.overflow=''}}
+b.addEventListener('click',function(){close();try{localStorage.setItem('tut_seen_'+C.k,'1')}catch(e){}var i=b.querySelector('i');if(i)i.remove();
+var o=document.createElement('div');o.id='tutov';o.setAttribute('role','dialog');o.setAttribute('aria-label','Tutorial');
+o.innerHTML='<div class="w"><div class="h"><h2>Como usar o '+esc(C.nome)+'</h2><button class="x" type="button" aria-label="Fechar">×</button></div>'+C.t.map(function(t,i){return '<details'+(i===0?' open':'')+'><summary>'+esc(t[0])+'</summary><ol>'+t[1].map(function(s){return '<li>'+esc(s)+'</li>'}).join('')+'</ol></details>'}).join('')+'<p>Ainda com dúvida? Escreva para <a href="mailto:cavy.suporte@gmail.com">cavy.suporte@gmail.com</a>.</p></div>';
+o.querySelector('.x').addEventListener('click',close);document.body.appendChild(o);document.body.style.overflow='hidden';o.scrollTop=0});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+document.body.appendChild(b);
+}catch(e){}})();
 </script>
 </body>
 </html>
