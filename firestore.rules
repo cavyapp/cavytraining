@@ -1,0 +1,159 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Cada pessoa: tudo dentro da própria conta (personal, aluno e treino próprio)
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Perfil público do personal (nome, logo, cores, apresentação). Aparece na tela de entrada do link do aluno.
+    match /perfis/{pid} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == pid;
+    }
+
+    // Treino liberado para o aluno
+    match /acesso/{id} {
+      allow read: if request.auth != null && (
+        resource.data.pid == request.auth.uid ||
+        resource.data.email == request.auth.token.email.lower());
+      allow create: if request.auth != null
+        && request.resource.data.pid == request.auth.uid
+        && id == request.auth.uid + '__' + request.resource.data.email;
+      allow update: if request.auth != null
+        && resource.data.pid == request.auth.uid
+        && request.resource.data.pid == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.pid == request.auth.uid;
+    }
+
+    // Treinos feitos
+    match /registros/{id} {
+      allow read: if request.auth != null && (
+        resource.data.pid == request.auth.uid ||
+        resource.data.email == request.auth.token.email.lower());
+      allow create: if request.auth != null
+        && request.resource.data.email == request.auth.token.email.lower();
+      allow update: if request.auth != null
+        && resource.data.email == request.auth.token.email.lower()
+        && request.resource.data.email == request.auth.token.email.lower();
+    }
+
+    // Desafios: so os alunos que o personal liberar (campo liberados) entram
+    match /desafios/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.pid == request.auth.uid;
+      // o personal muda nome, datas, tarefas e quem esta liberado
+      allow update: if request.auth != null
+        && resource.data.pid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome','ini','fim','tarefas','liberados']);
+      allow delete: if request.auth != null && resource.data.pid == request.auth.uid;
+
+      // Participantes: cada um grava o proprio, mas so se for o personal ou estiver liberado
+      match /membros/{m} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null && request.auth.uid == m && (
+          get(/databases/$(database)/documents/desafios/$(id)).data.pid == request.auth.uid ||
+          request.auth.token.email.lower() in get(/databases/$(database)/documents/desafios/$(id)).data.get('liberados', []));
+        allow update: if request.auth != null && request.auth.uid == m;
+        allow delete: if request.auth != null && (
+          request.auth.uid == m ||
+          get(/databases/$(database)/documents/desafios/$(id)).data.pid == request.auth.uid);
+      }
+    }
+
+    // Avaliacoes fisicas: o personal cria e edita; o aluno so le as dele
+    match /avaliacoes/{id} {
+      allow read: if request.auth != null && (
+        resource.data.pid == request.auth.uid ||
+        resource.data.email == request.auth.token.email.lower());
+      allow create: if request.auth != null && request.resource.data.pid == request.auth.uid;
+      allow update: if request.auth != null
+        && resource.data.pid == request.auth.uid
+        && request.resource.data.pid == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.pid == request.auth.uid;
+    }
+    // Agenda do personal (horarios livres). Quem esta logado le; so o dono grava.
+    match /agenda/{pid} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == pid;
+    }
+
+    // Pessoas que o personal bloqueou. Id = personal_pessoa. Quem esta bloqueado nao consegue pedir horario.
+    match /bloqueios/{id} {
+      allow get: if request.auth != null && (resource.data.pid == request.auth.uid || resource.data.uid == request.auth.uid);
+      allow list: if request.auth != null && resource.data.pid == request.auth.uid;
+      allow create: if request.auth != null
+        && request.resource.data.pid == request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.uid;
+      allow delete: if request.auth != null && resource.data.pid == request.auth.uid;
+    }
+
+    // Pedidos de aula. Id = personal_data_hora. Aqui so ficam dados do horario.
+    // Pedido sem resposta por 12 horas libera o horario para outra pessoa.
+    match /reservas/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.st == 'pendente'
+        && request.resource.data.criado is number
+        && request.resource.data.criado > request.time.toMillis() - 300000
+        && request.resource.data.criado < request.time.toMillis() + 300000
+        && !exists(/databases/$(database)/documents/bloqueios/$(request.resource.data.pid + '_' + request.auth.uid))
+        && id == request.resource.data.pid + '_' + request.resource.data.data + '_' + request.resource.data.hora.replace(':', '');
+      allow update: if request.auth != null && (
+        // o personal confirma, recusa ou cancela
+        (resource.data.pid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st']))
+        // quem pediu cancela o proprio pedido
+        || (resource.data.uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st'])
+          && request.resource.data.st == 'cancelada')
+        // horario liberado (cancelado, recusado ou pedido que passou de 12 horas) pode ser pedido de novo
+        || ((resource.data.st in ['cancelada', 'recusada']
+              || (resource.data.st == 'pendente' && resource.data.criado < request.time.toMillis() - 43200000))
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.st == 'pendente'
+          && request.resource.data.criado is number
+          && request.resource.data.criado > request.time.toMillis() - 300000
+          && request.resource.data.criado < request.time.toMillis() + 300000
+          && !exists(/databases/$(database)/documents/bloqueios/$(resource.data.pid + '_' + request.auth.uid))
+          && request.resource.data.pid == resource.data.pid
+          && request.resource.data.data == resource.data.data
+          && request.resource.data.hora == resource.data.hora));
+      allow delete: if request.auth != null && resource.data.pid == request.auth.uid;
+
+      // Contato de quem pediu: so o personal e a propria pessoa leem
+      match /contato/{c} {
+        allow read: if request.auth != null && (
+          get(/databases/$(database)/documents/reservas/$(id)).data.pid == request.auth.uid ||
+          get(/databases/$(database)/documents/reservas/$(id)).data.uid == request.auth.uid);
+        allow write: if request.auth != null
+          && get(/databases/$(database)/documents/reservas/$(id)).data.uid == request.auth.uid;
+      }
+    }
+
+    // Assinatura do personal. Ele cria so o pedido de teste (pending); quem libera e o Worker (conta de servico) ou o administrador.
+    match /assin/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid || (request.auth.token.email == 'cavy.suporte@gmail.com' && request.auth.token.email_verified == true));
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['status','email','nome','aceite','criado'])
+        && request.resource.data.status == 'pending';
+      allow update, delete: if request.auth != null && request.auth.token.email == 'cavy.suporte@gmail.com' && request.auth.token.email_verified == true;
+    }
+
+    // Nomes de link personalizados (?p=nome e ?d=nome). Qualquer pessoa pode abrir um nome, so o dono cria ou apaga.
+    match /slugs/{s} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null
+        && s.matches('[a-z0-9-]{3,20}')
+        && request.resource.data.uid == request.auth.uid
+        && ((request.resource.data.tipo == 'p' && request.resource.data.ref == request.auth.uid)
+         || (request.resource.data.tipo == 'd'
+             && get(/databases/$(database)/documents/desafios/$(request.resource.data.ref)).data.pid == request.auth.uid));
+      allow update: if false;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+  }
+}

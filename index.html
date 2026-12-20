@@ -263,10 +263,11 @@ body.lock{position:fixed;left:0;right:0;width:100%;overflow:hidden}.sheetbg{over
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc,deleteDoc,collection,query,where,getDocs} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const VER='41';
+import {getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,getDoc,setDoc,deleteDoc,collection,query,where,getDocs} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const VER='42';
 const fb=initializeApp({apiKey:"AIzaSyAM7rVZUCXoJyc33fEPX-nUXO3Dwy9dhmE",authDomain:"cavy-training.firebaseapp.com",projectId:"cavy-training",storageBucket:"cavy-training.firebasestorage.app",messagingSenderId:"1064466932136",appId:"1:1064466932136:web:a34ef0deeeb7d877663d9d"});
-const auth=getAuth(fb),db=getFirestore(fb);
+const auth=getAuth(fb);let db;try{db=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=getFirestore(fb)}
+const soft=(p,ms=6000)=>Promise.race([p,new Promise(r=>setTimeout(()=>r('q'),ms))]);
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LET=['A','B','C','D','E'];
 const PALS=[['#2F6BFF','#3B1F8E'],['#1F5F6B','#2F8F9D'],['#3B1F8E','#7C5CFF'],['#7A8F0F','#D7F23A'],['#0F3D2E','#2E7D5B'],['#B3202A','#E5484D'],['#111111','#444444']];
@@ -302,7 +303,7 @@ const ref=(...p)=>doc(db,'users',S.user.uid,...p);
 async function load(){
  const [p,a]=await Promise.all([getDoc(doc(db,'users',S.user.uid)),getDoc(ref('dados','alunos'))]);
  S.prof=p.exists()?p.data():{};S.alunos=a.exists()?(a.data().lista||[]):[];await carregaAssin();try{await autoSlugP()}catch(_){}S.ready=true;theme();render()}
-const pubPerfil=()=>({nome:S.prof.nome||S.user.displayName||'Personal',logo:S.prof.logo||'',pal:S.prof.pal||0,acc:S.prof.acc||ACCS[0],dark:S.prof.dark||'0'});
+const pubPerfil=()=>({bio:String(S.prof.bio||'').slice(0,240),wpp:String(S.prof.wpp||'').replace(/\D/g,'').slice(0,15),nome:S.prof.nome||S.user.displayName||'Personal',logo:S.prof.logo||'',pal:S.prof.pal||0,acc:S.prof.acc||ACCS[0],dark:S.prof.dark||'0'});
 const saveProf=async()=>{try{await setDoc(doc(db,'users',S.user.uid),{...S.prof,email:S.user.email,nome:S.prof.nome||S.user.displayName||''},{merge:true});await setDoc(doc(db,'perfis',S.user.uid),pubPerfil())}catch(e){toast('Erro ao salvar: '+(e.code||e.message))}};
 const PUSH_URL="https://cavytraining-pay.cavy-suporte.workers.dev",PUSH_PUB="BMSb43ZfHc6WaT5Yrr_6skxUDNvFE8EDXMV_2Rm8DQjp8P4vqxkCjtBO612p55VIYV4VC14MZjv0SEOX6JZCUJA";
 const pushNotify=async id=>{if(!PUSH_URL)return;try{await fetch(PUSH_URL+'/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:await S.user.getIdToken(),id})})}catch(e){}};
@@ -329,7 +330,7 @@ function render(){const y=window.scrollY,k=[S.tab,S.at,S.ci,S.dv,S.tr?(S.tr.aid|
 function render0(){
  const A=$('#app');
  if(AG){A.innerHTML=vAg();renderSheet();return}
- if(!S.user&&ALUNO){A.innerHTML=`<div class="lg"><span class="lk big"><svg><use href="#m"/></svg><span>cavy <b>training</b></span></span><h1 style="margin:0;font-size:32px">Seu treino, <em>no celular.</em></h1><p class="hint" style="max-width:300px">Entre com o Google usando o e-mail que o seu personal cadastrou.</p><button class="btn" style="max-width:320px" data-act="login">Entrar com Google</button></div>`;return}
+ if(!S.user&&ALUNO){pubCarrega();A.innerHTML=`<div class="lg"><span class="lk big"><svg><use href="#m"/></svg><span>cavy <b>training</b></span></span>${S.pubp?pubCard(S.pubp):''}<h1 style="margin:0;font-size:32px">Seu treino, <em>no celular.</em></h1><p class="hint" style="max-width:300px">Entre com o Google usando o e-mail que o seu personal cadastrou.</p><button class="btn" style="max-width:320px" data-act="login">Entrar com Google</button></div>`;return}
  if(!S.user){A.innerHTML=`<div class="lg"><span class="lk big"><svg><use href="#m"/></svg><span>cavy <b>training</b></span></span><h1 style="margin:0;font-size:34px">Treinos e alunos, <em>simples.</em></h1><p class="hint" style="max-width:300px">Monte treinos de A a E, cadastre seus alunos e deixe tudo no celular.</p><button class="btn" style="max-width:320px" data-act="login">Entrar com Google</button></div>`;return}
  if(!S.ready){A.innerHTML='<div class="lg"><p class="hint">Carregando…</p></div>';return}
  if(ALUNO){const a=S.acs[S.ci];const hn=a?(a.pn||S.prof.nome||'Personal'):'Cavy Training';const lg=S.prof.logo?`<img src="${S.prof.logo}" alt="">`:esc(ini(hn));
@@ -370,6 +371,8 @@ function vConfig(){const p=S.prof,m=p.dark||'0',tb=S.cft||'perfil';
  return `<p class="k">Config</p><h1>Suas <em>configurações</em></h1>
  <div class="seg" style="margin-bottom:14px">${[['perfil','Perfil'],['cob','Cobrança'],['vis','Visual'],['conta','Conta']].map(([k,n])=>`<button class="${tb===k?'on':''}" data-act="cfTab" data-v="${k}">${n}</button>`).join('')}</div>
 ${tb==='perfil'?`<div class="card"><b>Seu estúdio</b><label class="fld" style="margin-top:10px"><span>Nome que o aluno vê</span><input class="in" data-bind="pnome" value="${esc(p.nome||S.user.displayName||'')}"></label>
+ <label class="fld"><span>Apresentação (aparece na tela de entrada do seu link)</span><textarea class="in" rows="3" maxlength="240" data-bind="pbio" placeholder="Ex.: Personal trainer, treino funcional e emagrecimento. Atendo em Niterói.">${esc(p.bio||'')}</textarea></label>
+ <label class="fld"><span>WhatsApp para contato (opcional)</span><input class="in" inputmode="tel" data-bind="pwpp" value="${esc(p.wpp||'')}" placeholder="(11) 99999-9999"></label>
  <div style="display:flex;gap:14px;align-items:center"><div class="av" style="width:64px;height:64px;border-radius:16px;font-size:22px">${logo()}</div><p class="hint" style="flex:1">Sua logo aparece no app do aluno. Sem logo, usamos a da Cavy.</p></div>
  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn o s" style="flex:1" data-act="logo">${p.logo?'Trocar logo':'Enviar logo'}</button>${p.logo?'<button class="btn o s" style="width:auto;flex:none" data-act="logoRm">Remover</button>':''}</div><input type="file" id="lf" accept="image/*" hidden></div>
  <div class="card"><b>Link do aluno</b><p class="hint" style="margin-top:6px">Envie este link. O aluno entra com o Google e vê o treino dele. O e-mail precisa ser o mesmo cadastrado em Alunos.</p><div class="lnk">${esc(alink())}</div><label class="fld" style="margin-top:10px"><span>Nome do seu link (3 a 20 letras, números ou hífen)</span><input class="in" id="slp" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="ex.: anafit" value="${esc(p.slug||'')}"></label><button class="btn o s" style="margin:8px 0 12px" data-act="saveSlugP">Salvar nome do link</button><div style="display:flex;gap:8px"><button class="btn o s" style="flex:1" data-act="copyLink">Copiar</button><button class="btn s" style="flex:1" data-act="shareLink">Enviar</button></div></div>
@@ -410,6 +413,8 @@ function logoFile(f){if(!f)return;const r=new FileReader();r.onload=()=>{const i
 const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const mail=()=>(S.user.email||'').toLowerCase();
 const SLUGRX=/^[a-z0-9-]{3,20}$/;
+async function pubCarrega(){const v=LS.get('cvp');if(!v||S.user||S.pubp!==undefined)return;S.pubp=null;try{let pid=v;if(SLUGRX.test(v)){const r=await getDoc(doc(db,'slugs',v));if(r.exists())pid=r.data().ref}const p=await getDoc(doc(db,'perfis',pid));if(p.exists()){S.pubp=p.data();render()}}catch(e){}}
+const pubCard=p=>{const n=esc(p.nome||'Seu personal'),w=String(p.wpp||'').replace(/\D/g,'');return `<div class="card" style="max-width:320px;width:100%;text-align:center">${p.logo?`<img src="${p.logo}" alt="" style="width:72px;height:72px;border-radius:18px;object-fit:cover">`:`<div class="av" style="width:72px;height:72px;border-radius:18px;font-size:24px;margin:0 auto">${esc(ini(p.nome))}</div>`}<b style="display:block;margin-top:8px;font-size:18px">${n}</b>${p.bio?`<p class="hint" style="margin:6px 0 0">${esc(p.bio)}</p>`:''}${w?`<a class="btn o s" style="margin-top:10px;display:flex;align-items:center;justify-content:center;text-decoration:none" href="https://wa.me/${w.length<=11?'55'+w:w}" target="_blank" rel="noopener">Falar com ${esc(String(p.nome||'').split(' ')[0]||'o personal')}</a>`:''}</div>`};
 async function resolveSlugs(){for(const [k,t] of [['cvp','p'],['cvd','d']]){const v=LS.get(k);if(v&&SLUGRX.test(v)){try{const r=await getDoc(doc(db,'slugs',v));if(r.exists()&&r.data().tipo===t)LS.set(k,r.data().ref)}catch(e){}}}}
 const slugOk=v=>SLUGRX.test(v)&&!/^-|-$|--/.test(v);
 async function autoSlugP(){if(!S.user||S.prof.slug)return;let b=String(S.prof.nome||S.user.displayName||'personal').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,16).replace(/-+$/,'');if(b.length<3)b='personal';
@@ -461,9 +466,9 @@ const aluFoot=()=>`<div class="bgs"><button class="btn o s" data-act="instalar">
 function howBox(e){const x=libById(e.lid);if(!x)return '';return howBody(x)}
 async function concluir(){const a=S.acs[S.ci],d=a.divs[S.cur];const done=d.ex.map(e=>({id:e.id,n:e.n,s:(S.dr.sets[e.id]||[]).filter(x=>x.ok||x.c||x.r).map(x=>({c:x.c,r:x.r,ok:!!x.ok}))})).filter(e=>e.s.length);
  if(!done.length)return toast('Preencha pelo menos uma série.');
- try{await setDoc(doc(db,'registros',a.pid+'_'+a.alunoId+'_'+hoje()+'_'+S.cur),{pid:a.pid,alunoId:a.alunoId,email:mail(),nome:a.nome,dia:hoje(),div:S.cur,dn:d.n||'',ex:done,fb:S.dr.fb||'',mood:S.dr.mood||0,ini:S.dr.ti||S.dr.t0||Date.now(),fim:Date.now(),ts:Date.now()});
- try{await desafioHook(done,d,S.dr.t0,d.ex.reduce((z,e)=>z+(parseInt(e.s)||1),0))}catch(_){}
- LS.del(dkey());stopRest();toast('Treino concluído! Mandou bem',3000);S.dr=null;const c=S.cur;S.cur=null;S.done=c;render()}catch(e){toast('Erro ao salvar: '+(e.code||e.message),4000)}}
+ try{const w1=await soft(setDoc(doc(db,'registros',a.pid+'_'+a.alunoId+'_'+hoje()+'_'+S.cur),{pid:a.pid,alunoId:a.alunoId,email:mail(),nome:a.nome,dia:hoje(),div:S.cur,dn:d.n||'',ex:done,fb:S.dr.fb||'',mood:S.dr.mood||0,ini:S.dr.ti||S.dr.t0||Date.now(),fim:Date.now(),ts:Date.now()}));
+ try{await soft(desafioHook(done,d,S.dr.t0,d.ex.reduce((z,e)=>z+(parseInt(e.s)||1),0)))}catch(_){}
+ LS.del(dkey());stopRest();toast(w1==='q'?'Treino salvo no aparelho. Será enviado quando a internet voltar.':'Treino concluído! Mandou bem',w1==='q'?5000:3000);S.dr=null;const c=S.cur;S.cur=null;S.done=c;render()}catch(e){toast('Erro ao salvar: '+(e.code||e.message),4000)}}
 
 const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'],DSEM=['dom','seg','ter','qua','qui','sex','sáb'];
@@ -971,6 +976,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.c
  else if(k==='nd'){S.nd[t.dataset.f]=t.value}
  else if(k==='sx'){S.dr.sets[t.dataset.e][+t.dataset.j][t.dataset.f]=t.value;saveDr()}
  else if(k==='fb'){S.dr.fb=t.value;saveDr()}
+ else if(k==='pbio'||k==='pwpp'){S.prof[k==='pbio'?'bio':'wpp']=t.value;clearTimeout(S.pt);S.pt=setTimeout(saveProf,900)}
  else if(k==='pnome'){S.prof.nome=t.value;clearTimeout(S.pt);S.pt=setTimeout(saveProf,700)}});
 document.addEventListener('change',e=>{if(e.target.id==='lf')logoFile(e.target.files[0]);if(e.target.dataset&&e.target.dataset.avf)avFoto(e.target.dataset.avf,e.target.files[0])});
 onAuthStateChanged(auth,u=>{S.user=u;S.ready=false;if(u)(AG?agLoad():ALUNO?loadAluno():load()).catch(e=>{S.ready=true;toast('Erro ao carregar: '+(e.code||e.message),5000);render()});render()});
