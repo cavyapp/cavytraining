@@ -2,6 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Cavy Training</title>
 <meta name="theme-color" content="#3B1F8E">
@@ -264,11 +266,11 @@ body.lock{position:fixed;left:0;right:0;width:100%;overflow:hidden}.sheetbg{over
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,getDoc,setDoc,deleteDoc,collection,query,where,getDocs} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const VER='42';
+const VER='43';
 const fb=initializeApp({apiKey:"AIzaSyAM7rVZUCXoJyc33fEPX-nUXO3Dwy9dhmE",authDomain:"cavy-training.firebaseapp.com",projectId:"cavy-training",storageBucket:"cavy-training.firebasestorage.app",messagingSenderId:"1064466932136",appId:"1:1064466932136:web:a34ef0deeeb7d877663d9d"});
 const auth=getAuth(fb);let db;try{db=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=getFirestore(fb)}
 const soft=(p,ms=6000)=>Promise.race([p,new Promise(r=>setTimeout(()=>r('q'),ms))]);
-const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),safeImg=u=>/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(String(u||''))?String(u):'';
 const LET=['A','B','C','D','E'];
 const PALS=[['#2F6BFF','#3B1F8E'],['#1F5F6B','#2F8F9D'],['#3B1F8E','#7C5CFF'],['#7A8F0F','#D7F23A'],['#0F3D2E','#2E7D5B'],['#B3202A','#E5484D'],['#111111','#444444']];
 const ACCS=['#BFD3FF','#D7F23A','#FFD166','#FFB38A','#B8E6FF','#C9B8FF','#FFFFFF'];
@@ -324,7 +326,7 @@ async function enablePush(){
 const acId=(em)=>S.user.uid+'__'+em;
 async function pubAcesso(a,divs){if(!a.email)return;const al0=S.alunos.find(z=>z.id===a.id);if(al0&&al0.bloq)return;await setDoc(doc(db,'perfis',S.user.uid),pubPerfil());const d=divs||(await getDoc(ref('treinos',a.id))).data()?.divs||{};await setDoc(doc(db,'acesso',acId(a.email)),{pid:S.user.uid,email:a.email,alunoId:a.id,nome:a.nome,pn:S.prof.nome||S.user.displayName||'Personal',divs:d,upd:Date.now()})}
 const saveAlunos=async()=>{try{await setDoc(ref('dados','alunos'),{lista:S.alunos});return true}catch(e){toast('Erro ao salvar: '+(e.code||e.message));return false}};
-const logo=()=>S.prof.logo?`<img src="${S.prof.logo}" alt="">`:esc(ini(S.prof.nome||S.user?.displayName));
+const logo=()=>S.prof.logo?`<img src="${safeImg(S.prof.logo)}" alt="">`:esc(ini(S.prof.nome||S.user?.displayName));
 let _vk='';
 function render(){const y=window.scrollY,k=[S.tab,S.at,S.ci,S.dv,S.tr?(S.tr.aid||S.tr.id||'t'):'',S.dr?1:0].join('|'),same=k===_vk;_vk=k;try{render0()}finally{if(same&&y)window.scrollTo(0,y);setTimeout(navSync,0)}}
 function render0(){
@@ -333,7 +335,7 @@ function render0(){
  if(!S.user&&ALUNO){pubCarrega();A.innerHTML=`<div class="lg"><span class="lk big"><svg><use href="#m"/></svg><span>cavy <b>training</b></span></span>${S.pubp?pubCard(S.pubp):''}<h1 style="margin:0;font-size:32px">Seu treino, <em>no celular.</em></h1><p class="hint" style="max-width:300px">Entre com o Google usando o e-mail que o seu personal cadastrou.</p><button class="btn" style="max-width:320px" data-act="login">Entrar com Google</button></div>`;return}
  if(!S.user){A.innerHTML=`<div class="lg"><span class="lk big"><svg><use href="#m"/></svg><span>cavy <b>training</b></span></span><h1 style="margin:0;font-size:34px">Treinos e alunos, <em>simples.</em></h1><p class="hint" style="max-width:300px">Monte treinos de A a E, cadastre seus alunos e deixe tudo no celular.</p><button class="btn" style="max-width:320px" data-act="login">Entrar com Google</button></div>`;return}
  if(!S.ready){A.innerHTML='<div class="lg"><p class="hint">Carregando…</p></div>';return}
- if(ALUNO){const a=S.acs[S.ci];const hn=a?(a.pn||S.prof.nome||'Personal'):'Cavy Training';const lg=S.prof.logo?`<img src="${S.prof.logo}" alt="">`:esc(ini(hn));
+ if(ALUNO){const a=S.acs[S.ci];const hn=a?(a.pn||S.prof.nome||'Personal'):'Cavy Training';const lg=S.prof.logo?`<img src="${safeImg(S.prof.logo)}" alt="">`:esc(ini(hn));
   const dn=S.done?`<div class="card" style="text-align:center"><div style="font-size:40px">${ic('trophy',44)}</div><b style="font-size:18px">Treino ${S.done} concluído!</b><p class="hint" style="margin-top:6px">Seu personal já pode ver como foi.</p><button class="btn o s" style="margin:12px auto 0" data-act="fecharDone">Voltar ao treino</button></div>`:'';
   const td=temDes();let at=S.at;if((at==='des'||at==='rank')&&!td)at='treino';
   const NV=[['treino','dumb','Treino'],['hist','hist','Histórico'],['aval','act','Avaliações'],['meu','pen','Meu treino']];if(td)NV.push(['des','trophy','Desafio'],['rank','chart','Ranking']);
@@ -414,7 +416,7 @@ const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth(
 const mail=()=>(S.user.email||'').toLowerCase();
 const SLUGRX=/^[a-z0-9-]{3,20}$/;
 async function pubCarrega(){const v=LS.get('cvp');if(!v||S.user||S.pubp!==undefined)return;S.pubp=null;try{let pid=v;if(SLUGRX.test(v)){const r=await getDoc(doc(db,'slugs',v));if(r.exists())pid=r.data().ref}const p=await getDoc(doc(db,'perfis',pid));if(p.exists()){S.pubp=p.data();render()}}catch(e){}}
-const pubCard=p=>{const n=esc(p.nome||'Seu personal'),w=String(p.wpp||'').replace(/\D/g,'');return `<div class="card" style="max-width:320px;width:100%;text-align:center">${p.logo?`<img src="${p.logo}" alt="" style="width:72px;height:72px;border-radius:18px;object-fit:cover">`:`<div class="av" style="width:72px;height:72px;border-radius:18px;font-size:24px;margin:0 auto">${esc(ini(p.nome))}</div>`}<b style="display:block;margin-top:8px;font-size:18px">${n}</b>${p.bio?`<p class="hint" style="margin:6px 0 0">${esc(p.bio)}</p>`:''}${w?`<a class="btn o s" style="margin-top:10px;display:flex;align-items:center;justify-content:center;text-decoration:none" href="https://wa.me/${w.length<=11?'55'+w:w}" target="_blank" rel="noopener">Falar com ${esc(String(p.nome||'').split(' ')[0]||'o personal')}</a>`:''}</div>`};
+const pubCard=p=>{const n=esc(p.nome||'Seu personal'),w=String(p.wpp||'').replace(/\D/g,'');return `<div class="card" style="max-width:320px;width:100%;text-align:center">${p.logo?`<img src="${safeImg(p.logo)}" alt="" style="width:72px;height:72px;border-radius:18px;object-fit:cover">`:`<div class="av" style="width:72px;height:72px;border-radius:18px;font-size:24px;margin:0 auto">${esc(ini(p.nome))}</div>`}<b style="display:block;margin-top:8px;font-size:18px">${n}</b>${p.bio?`<p class="hint" style="margin:6px 0 0">${esc(p.bio)}</p>`:''}${w?`<a class="btn o s" style="margin-top:10px;display:flex;align-items:center;justify-content:center;text-decoration:none" href="https://wa.me/${w.length<=11?'55'+w:w}" target="_blank" rel="noopener">Falar com ${esc(String(p.nome||'').split(' ')[0]||'o personal')}</a>`:''}</div>`};
 async function resolveSlugs(){for(const [k,t] of [['cvp','p'],['cvd','d']]){const v=LS.get(k);if(v&&SLUGRX.test(v)){try{const r=await getDoc(doc(db,'slugs',v));if(r.exists()&&r.data().tipo===t)LS.set(k,r.data().ref)}catch(e){}}}}
 const slugOk=v=>SLUGRX.test(v)&&!/^-|-$|--/.test(v);
 async function autoSlugP(){if(!S.user||S.prof.slug)return;let b=String(S.prof.nome||S.user.displayName||'personal').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,16).replace(/-+$/,'');if(b.length<3)b='personal';
@@ -790,7 +792,7 @@ function avField(f){const k=f[0],l=f[1],t=f[2]||'n',o=f[3],val=S.av.v[k]==null?'
  if(t==='a')return `<label class="fld"><span>${l}</span><textarea class="in" data-bind="av" data-f="${k}">${esc(val)}</textarea></label>`;
  return `<label class="fld"><span>${l}</span><input class="in" ${t==='d'?'type="date"':t==='t'?'':'inputmode="decimal"'} data-bind="av" data-f="${k}" value="${esc(val)}"></label>`}
 const FOTOS=[['f','Frente'],['l','Lado'],['c','Costas']];
-const avFotoH=k=>{const u=(S.av.fotos||{})[k];return u?`<img src="${u}" alt=""><button class="btn d s" style="margin:6px auto 0" data-act="avFotoRm" data-k="${k}">Remover</button>`:''};
+const avFotoH=k=>{const u=(S.av.fotos||{})[k];return u?`<img src="${safeImg(u)}" alt=""><button class="btn d s" style="margin:6px auto 0" data-act="avFotoRm" data-k="${k}">Remover</button>`:''};
 function shAv(){const A=S.av,a=S.alunos.find(x=>x.id===A.alunoId)||{};
  return `<h2>${A.id?'Editar avaliação':'Nova avaliação'}</h2><p class="hint" style="margin-bottom:10px">${esc(a.nome||'')}. Preencha só o que você medir. O aluno vê os resultados no app dele.</p><label class="fld"><span>Data da avaliação</span><input class="in" type="date" data-bind="av" data-f="@data" value="${A.data}"></label>`+
  AVS.map((s2,si)=>`<details class="avd" ${si<1?'open':''}><summary>${s2[0]}</summary>${s2[1].map(avField).join('')}</details>`).join('')+
@@ -813,7 +815,7 @@ function avEvo(L){L=avOrd(L);if(!L.length)return '<p class="hint" style="margin:
  const rows=[];AVS.forEach(s2=>s2[1].forEach(f=>{if((f[2]||'n')==='n'&&f[0]!=='alt')rows.push([f[0],f[1]])}));Object.keys(AVCALC).forEach(k=>rows.push(['#'+k,AVCALC[k][0]]));
  const U=L.slice(-4),T=rows.filter(r=>U.some(e=>avGet(e,r[0])!=null));
  if(T.length)h+=`<p class="k" style="margin:14px 0 6px">Comparação</p><div style="overflow-x:auto"><table class="avt2"><tr><th></th>${U.map(e=>`<th>${e.data.split('-').reverse().slice(0,2).join('/')}/${e.data.slice(2,4)}</th>`).join('')}<th>Variação</th></tr>${T.map(r=>{const vs=U.map(e=>avGet(e,r[0])),a=vs.find(x=>x!=null),b=[...vs].reverse().find(x=>x!=null),d=a!=null&&b!=null&&vs.filter(x=>x!=null).length>1?b-a:null;return `<tr><td>${r[1]}</td>${vs.map(x=>`<td>${x==null?'-':fmt(x,/rcq/.test(r[0])?2:1)}</td>`).join('')}<td><b>${d==null?'-':(d>0?'+':'')+fmt(d,/rcq/.test(r[0])?2:1)}</b></td></tr>`}).join('')}</table></div>`;
- const F=L.filter(e=>Object.keys(e.fotos||{}).length);if(F.length)h+=`<p class="k" style="margin:14px 0 6px">Fotos</p>`+F.map(e=>`<p class="hint" style="margin:6px 0">${fdata(e.data)}</p><div class="avfg">${FOTOS.filter(f=>(e.fotos||{})[f[0]]).map(f=>`<img src="${e.fotos[f[0]]}" alt="${f[1]}">`).join('')}</div>`).join('');
+ const F=L.filter(e=>Object.keys(e.fotos||{}).length);if(F.length)h+=`<p class="k" style="margin:14px 0 6px">Fotos</p>`+F.map(e=>`<p class="hint" style="margin:6px 0">${fdata(e.data)}</p><div class="avfg">${FOTOS.filter(f=>(e.fotos||{})[f[0]]).map(f=>`<img src="${safeImg(e.fotos[f[0]])}" alt="${f[1]}">`).join('')}</div>`).join('');
  return h}
 const avResumo=e=>{const c=e.calc||{},v=e.v||{};return [v.peso?fmt(nv(v.peso))+' kg':'',c.pg!=null?fmt(c.pg)+'% gordura':''].filter(Boolean).join(' · ')||'Avaliação'};
 function shAvLista(){const l=S.avl,a=S.alunos.find(x=>x.id===l.alunoId)||{};S.avctx='p';
@@ -832,7 +834,7 @@ async function avAluno(){const a=S.acs[S.ci];S.avl={L:null};S.avm=null;sheet(shA
 function shAvVer(e){const o=e.calc||{};let h=`<h2>Avaliação de ${fdata(e.data)}</h2>`;
  const cal=Object.keys(AVCALC).filter(k=>o[k]!=null).map(k=>`<div class="avr"><span>${AVCALC[k][0]}</span><b>${fmt(o[k],AVCALC[k][1])}</b></div>`).join('');if(cal)h+=`<div class="card"><b>Resultados</b>${cal}${o.met?`<p class="hint" style="margin-top:6px">% de gordura: ${esc(o.met)}</p>`:''}</div>`;
  AVS.forEach(s2=>{const R=s2[1].filter(f=>(e.v||{})[f[0]]!=null&&s2[0]!=='Observações'||(s2[0]==='Observações'&&(e.v||{})[f[0]]));if(R.length)h+=`<div class="card"><b>${s2[0]}</b>${R.map(f=>`<div class="avr"><span>${f[1]}</span><b>${esc(e.v[f[0]])}</b></div>`).join('')}</div>`});
- const F=FOTOS.filter(f=>(e.fotos||{})[f[0]]);if(F.length)h+=`<div class="avfg">${F.map(f=>`<img src="${e.fotos[f[0]]}" alt="${f[1]}">`).join('')}</div>`;
+ const F=FOTOS.filter(f=>(e.fotos||{})[f[0]]);if(F.length)h+=`<div class="avfg">${F.map(f=>`<img src="${safeImg(e.fotos[f[0]])}" alt="${f[1]}">`).join('')}</div>`;
  return h+`<button class="btn o" style="margin-top:12px" data-act="${ALUNO&&S.at==='aval'?'fechar':'avAluno'}">Voltar</button>`}
 /* ---- treino próprio do aluno ---- */
 async function abrirSelf(){let divs={};try{const s=await getDoc(doc(db,'users',S.user.uid,'treinos','self'));if(s.exists())divs=s.data().divs||{}}catch(e){}
