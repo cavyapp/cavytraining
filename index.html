@@ -266,7 +266,7 @@ body.lock{position:fixed;left:0;right:0;width:100%;overflow:hidden}.sheetbg{over
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,getDoc,setDoc,deleteDoc,collection,query,where,getDocs} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const VER='47';
+const VER='48';
 const fb=initializeApp({apiKey:"AIzaSyAM7rVZUCXoJyc33fEPX-nUXO3Dwy9dhmE",authDomain:"cavy-training.firebaseapp.com",projectId:"cavy-training",storageBucket:"cavy-training.firebasestorage.app",messagingSenderId:"1064466932136",appId:"1:1064466932136:web:a34ef0deeeb7d877663d9d"});
 const auth=getAuth(fb);let db;try{db=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=getFirestore(fb)}
 const soft=(p,ms=6000)=>Promise.race([p,new Promise(r=>setTimeout(()=>r('q'),ms))]);
