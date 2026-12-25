@@ -2,6 +2,18 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // E-mail do login, so se foi verificado (login com Google ja vem verificado)
+    function em() {
+      return request.auth.token.email_verified == true ? request.auth.token.email.lower() : null;
+    }
+    // Pode ver o desafio: o personal dono, aluno liberado ou quem ja participa
+    function veDes(id) {
+      return request.auth != null && (
+        get(/databases/$(database)/documents/desafios/$(id)).data.pid == request.auth.uid ||
+        em() in get(/databases/$(database)/documents/desafios/$(id)).data.get('liberados', []) ||
+        exists(/databases/$(database)/documents/desafios/$(id)/membros/$(request.auth.uid)));
+    }
+
     // Cada pessoa: tudo dentro da própria conta (personal, aluno e treino próprio)
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
@@ -10,14 +22,22 @@ service cloud.firestore {
     // Perfil público do personal (nome, logo, cores, apresentação). Aparece na tela de entrada do link do aluno.
     match /perfis/{pid} {
       allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == pid;
+      allow create, update: if request.auth != null && request.auth.uid == pid
+        && request.resource.data.keys().hasOnly(['bio','wpp','nome','logo','pal','acc','dark'])
+        && request.resource.data.bio is string && request.resource.data.bio.size() <= 300
+        && request.resource.data.wpp is string && request.resource.data.wpp.size() <= 20
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 120
+        && request.resource.data.acc is string && request.resource.data.acc.size() <= 20
+        && request.resource.data.logo is string && request.resource.data.logo.size() <= 200000
+        && (request.resource.data.logo == '' || request.resource.data.logo.matches('data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]*'));
+      allow delete: if request.auth != null && request.auth.uid == pid;
     }
 
     // Treino liberado para o aluno
     match /acesso/{id} {
       allow read: if request.auth != null && (
         resource.data.pid == request.auth.uid ||
-        resource.data.email == request.auth.token.email.lower());
+        resource.data.email == em());
       allow create: if request.auth != null
         && request.resource.data.pid == request.auth.uid
         && id == request.auth.uid + '__' + request.resource.data.email;
@@ -31,18 +51,25 @@ service cloud.firestore {
     match /registros/{id} {
       allow read: if request.auth != null && (
         resource.data.pid == request.auth.uid ||
-        resource.data.email == request.auth.token.email.lower());
+        resource.data.email == em());
       allow create: if request.auth != null
-        && request.resource.data.email == request.auth.token.email.lower();
+        && request.resource.data.email == em()
+        && (request.resource.data.pid == 'self'
+            || request.resource.data.pid == request.auth.uid
+            || exists(/databases/$(database)/documents/acesso/$(request.resource.data.pid + '__' + em())));
       allow update: if request.auth != null
-        && resource.data.email == request.auth.token.email.lower()
-        && request.resource.data.email == request.auth.token.email.lower();
+        && resource.data.email == em()
+        && request.resource.data.email == em()
+        && request.resource.data.pid == resource.data.pid;
     }
 
     // Desafios: so os alunos que o personal liberar (campo liberados) entram
     match /desafios/{id} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null && request.resource.data.pid == request.auth.uid;
+      // abrir pelo link (id longo e aleatorio) continua valendo; listar so o que e seu
+      allow get: if request.auth != null;
+      allow list: if request.auth != null && (resource.data.pid == request.auth.uid || em() in resource.data.get('liberados', []));
+      allow create: if request.auth != null && request.resource.data.pid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['pid','nome','ini','fim','tarefas','liberados','criado']);
       // o personal muda nome, datas, tarefas e quem esta liberado
       allow update: if request.auth != null
         && resource.data.pid == request.auth.uid
@@ -51,10 +78,10 @@ service cloud.firestore {
 
       // Participantes: cada um grava o proprio, mas so se for o personal ou estiver liberado
       match /membros/{m} {
-        allow read: if request.auth != null;
+        allow read: if veDes(id);
         allow create: if request.auth != null && request.auth.uid == m && (
           get(/databases/$(database)/documents/desafios/$(id)).data.pid == request.auth.uid ||
-          request.auth.token.email.lower() in get(/databases/$(database)/documents/desafios/$(id)).data.get('liberados', []));
+          em() in get(/databases/$(database)/documents/desafios/$(id)).data.get('liberados', []));
         allow update: if request.auth != null && request.auth.uid == m;
         allow delete: if request.auth != null && (
           request.auth.uid == m ||
@@ -66,7 +93,7 @@ service cloud.firestore {
     match /avaliacoes/{id} {
       allow read: if request.auth != null && (
         resource.data.pid == request.auth.uid ||
-        resource.data.email == request.auth.token.email.lower());
+        resource.data.email == em());
       allow create: if request.auth != null && request.resource.data.pid == request.auth.uid;
       allow update: if request.auth != null
         && resource.data.pid == request.auth.uid
@@ -92,7 +119,8 @@ service cloud.firestore {
     // Pedidos de aula. Id = personal_data_hora. Aqui so ficam dados do horario.
     // Pedido sem resposta por 12 horas libera o horario para outra pessoa.
     match /reservas/{id} {
-      allow read: if request.auth != null;
+      allow read: if request.auth != null
+        && (resource.data.pid == request.auth.uid || resource.data.uid == request.auth.uid);
       allow create: if request.auth != null
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.st == 'pendente'
@@ -131,6 +159,22 @@ service cloud.firestore {
         allow write: if request.auth != null
           && get(/databases/$(database)/documents/reservas/$(id)).data.uid == request.auth.uid;
       }
+    }
+
+    // Horarios ocupados: copia sem identificacao de quem pediu (so personal, dia, hora, status).
+    // Todos os logados leem, para ver os horarios livres. So grava quem e parte do pedido, e o conteudo precisa ser igual ao do pedido.
+    match /ocupados/{id} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['pid', 'data', 'hora', 'st', 'criado'])
+        && exists(/databases/$(database)/documents/reservas/$(id))
+        && get(/databases/$(database)/documents/reservas/$(id)).data.pid == request.resource.data.pid
+        && get(/databases/$(database)/documents/reservas/$(id)).data.data == request.resource.data.data
+        && get(/databases/$(database)/documents/reservas/$(id)).data.hora == request.resource.data.hora
+        && get(/databases/$(database)/documents/reservas/$(id)).data.st == request.resource.data.st
+        && get(/databases/$(database)/documents/reservas/$(id)).data.criado == request.resource.data.criado
+        && (get(/databases/$(database)/documents/reservas/$(id)).data.pid == request.auth.uid
+            || get(/databases/$(database)/documents/reservas/$(id)).data.uid == request.auth.uid);
     }
 
     // Assinatura do personal. Ele cria so o pedido de teste (pending); quem libera e o Worker (conta de servico) ou o administrador.

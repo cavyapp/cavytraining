@@ -266,7 +266,7 @@ body.lock{position:fixed;left:0;right:0;width:100%;overflow:hidden}.sheetbg{over
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,getDoc,setDoc,deleteDoc,collection,query,where,getDocs} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const VER='46';
+const VER='47';
 const fb=initializeApp({apiKey:"AIzaSyAM7rVZUCXoJyc33fEPX-nUXO3Dwy9dhmE",authDomain:"cavy-training.firebaseapp.com",projectId:"cavy-training",storageBucket:"cavy-training.firebasestorage.app",messagingSenderId:"1064466932136",appId:"1:1064466932136:web:a34ef0deeeb7d877663d9d"});
 const auth=getAuth(fb);let db;try{db=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=getFirestore(fb)}
 const soft=(p,ms=6000)=>Promise.race([p,new Promise(r=>setTimeout(()=>r('q'),ms))]);
@@ -666,6 +666,7 @@ async function admAcao(id,v){const a=(S.adl||[]).find(x=>x.id===id);if(!a)return
 const AG=new URLSearchParams(location.search).get('ag');
 const DSEMF=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'],DABR=['dom','seg','ter','qua','qui','sex','sáb'];
 const hmN=t=>{const p=String(t).split(':');return (+p[0])*60+(+p[1]||0)},nHM=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+const ocMir=(id,r)=>setDoc(doc(db,'ocupados',id),{pid:r.pid,data:r.data,hora:r.hora,st:r.st,criado:r.criado}).catch(()=>{});
 const rid=(pid,d,h)=>pid+'_'+d+'_'+h.replace(':','');
 const PEND_MS=12*36e5,pendVivo=r=>r.st!=='pendente'||Date.now()-(+r.criado||0)<PEND_MS;
 const stTxt={pendente:'Aguardando confirmação',confirmada:'Confirmada',recusada:'Recusada',cancelada:'Cancelada'};
@@ -676,7 +677,7 @@ const waUrl=(tel,msg)=>{const t=String(tel||'').replace(/\D/g,'');return 'https:
 /* personal */
 async function agCarrega(){try{const sn=await getDoc(doc(db,'agenda',S.user.uid));S.agc=sn.exists()?sn.data():{dur:60,ant:2,dias:{}};if(!S.agc.dias)S.agc.dias={};
  const q=await getDocs(query(collection(db,'reservas'),where('pid','==',S.user.uid)));const ALL=q.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.st==='pendente'||r.st==='confirmada').sort((a,b)=>(a.data+a.hora<b.data+b.hora?1:-1)).slice(0,150);
- await Promise.all(ALL.map(async r=>{try{const c=await getDoc(doc(db,'reservas',r.id,'contato','c'));r.c=c.exists()?c.data():{}}catch(e){r.c={}}}));S.agall=ALL;let R=ALL.filter(r=>r.data>=hoje()&&pendVivo(r));
+ await Promise.all(ALL.map(async r=>{try{const c=await getDoc(doc(db,'reservas',r.id,'contato','c'));r.c=c.exists()?c.data():{}}catch(e){r.c={}}}));S.agall=ALL;if(!S.ocbf){S.ocbf=1;ALL.forEach(r=>{if(typeof r.criado==='number')ocMir(r.id,r)})}let R=ALL.filter(r=>r.data>=hoje()&&pendVivo(r));
  S.agr=R.sort((a,b)=>(a.data+a.hora<b.data+b.hora?-1:1));try{const bq=await getDocs(query(collection(db,'bloqueios'),where('pid','==',S.user.uid)));S.agk=bq.docs.map(d=>({id:d.id,...d.data()}))}catch(_){S.agk=[]}}catch(e){S.agc=S.agc||{dur:60,ant:2,dias:{}};S.agr=[];S.agk=[];toast('Erro ao carregar a agenda: '+(e.code||e.message),4000)}render()}
 const agCal=R=>{const m=S.agm||hoje().slice(0,7),[Y,M]=m.split('-').map(Number),first=new Date(Y,M-1,1).getDay(),dim=new Date(Y,M,0).getDate(),ok={},pe={};
  R.forEach(r=>{if(r.st==='confirmada')ok[r.data]=(ok[r.data]||0)+1;else pe[r.data]=1});
@@ -716,8 +717,8 @@ async function agSalvar(){const c=S.agc,dias={};Object.keys(c.dias).forEach(d=>{
 async function agLoad(){const u=S.user;S.agb={ld:false};let pid=AG;
  try{if(/^[a-z0-9-]{3,20}$/.test(AG)){const r=await getDoc(doc(db,'slugs',AG));if(r.exists())pid=r.data().ref}
  const [a,pf]=await Promise.all([getDoc(doc(db,'agenda',pid)),getDoc(doc(db,'perfis',pid))]);
- const q=await getDocs(query(collection(db,'reservas'),where('pid','==',pid)));const all=q.docs.map(d=>({id:d.id,...d.data()}));
- S.agb={ld:true,pid,ag:a.exists()?a.data():null,nome:pf.exists()?pf.data().nome:'',occ:new Set(all.filter(r=>(r.st==='pendente'||r.st==='confirmada')&&pendVivo(r)).map(r=>r.data+'_'+r.hora)),mine:all.filter(r=>r.uid===u.uid&&r.data>=hoje()&&r.st!=='recusada'&&r.st!=='cancelada'&&pendVivo(r)).sort((x,y)=>(x.data+x.hora<y.data+y.hora?-1:1)),dt:null,hr:null,nm:(S.agb&&S.agb.nm)||u.displayName||'',tel:(S.agb&&S.agb.tel)||''}}
+ const [q,qm]=await Promise.all([getDocs(query(collection(db,'ocupados'),where('pid','==',pid))),getDocs(query(collection(db,'reservas'),where('uid','==',u.uid)))]);const all=q.docs.map(d=>({id:d.id,...d.data()}));const mine0=qm.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.pid===pid);
+ S.agb={ld:true,pid,ag:a.exists()?a.data():null,nome:pf.exists()?pf.data().nome:'',occ:new Set(all.filter(r=>(r.st==='pendente'||r.st==='confirmada')&&pendVivo(r)).map(r=>r.data+'_'+r.hora)),mine:mine0.filter(r=>r.data>=hoje()&&r.st!=='recusada'&&r.st!=='cancelada'&&pendVivo(r)).sort((x,y)=>(x.data+x.hora<y.data+y.hora?-1:1)),dt:null,hr:null,nm:(S.agb&&S.agb.nm)||u.displayName||'',tel:(S.agb&&S.agb.tel)||''}}
  catch(e){S.agb={ld:true,erro:e.code||e.message}}S.ready=true;render()}
 function vAg(){const b=S.agb;
  if(!S.user)return `<div class="lg"><span class="lk big"><svg><use href="#m"/></svg><span>cavy <b>training</b></span></span><h1 style="margin:0;font-size:32px">Agende sua <em>aula.</em></h1><p class="hint" style="max-width:300px">Entre com o Google para escolher um horário. O personal confirma o seu pedido.</p><button class="btn" style="max-width:320px" data-act="login">Entrar com Google</button></div>`;
@@ -735,7 +736,7 @@ function vAg(){const b=S.agb;
 async function agEnviar(){const b=S.agb;if(!b.dt||!b.hr)return;const nm=(b.nm||'').trim(),tel=String(b.tel||'').replace(/\D/g,'');if(!nm)return toast('Informe seu nome');if(tel.length<10)return toast('Informe um WhatsApp com DDD');
  if((b.mine||[]).filter(r=>r.st==='pendente').length>=2)return toast('Você já tem 2 pedidos aguardando confirmação. Espere o personal responder.',4500);
  try{const k=await getDoc(doc(db,'bloqueios',b.pid+'_'+S.user.uid));if(k.exists())return toast('Não foi possível pedir horário com este personal.',4500)}catch(_){}
- const id=rid(b.pid,b.dt,b.hr);try{await setDoc(doc(db,'reservas',id),{pid:b.pid,uid:S.user.uid,data:b.dt,hora:b.hr,st:'pendente',criado:Date.now()});await setDoc(doc(db,'reservas',id,'contato','c'),{nome:nm.slice(0,60),tel:b.tel.trim().slice(0,20),email:mail()});pushNotify(id);toast('Pedido enviado! O personal vai confirmar.',3500);const k={nm:b.nm,tel:b.tel};await agLoad();S.agb.nm=k.nm;S.agb.tel=k.tel;render()}
+ const id=rid(b.pid,b.dt,b.hr);try{const cr=Date.now();await setDoc(doc(db,'reservas',id),{pid:b.pid,uid:S.user.uid,data:b.dt,hora:b.hr,st:'pendente',criado:cr});await ocMir(id,{pid:b.pid,data:b.dt,hora:b.hr,st:'pendente',criado:cr});await setDoc(doc(db,'reservas',id,'contato','c'),{nome:nm.slice(0,60),tel:b.tel.trim().slice(0,20),email:mail()});pushNotify(id);toast('Pedido enviado! O personal vai confirmar.',3500);const k={nm:b.nm,tel:b.tel};await agLoad();S.agb.nm=k.nm;S.agb.tel=k.tel;render()}
  catch(e){toast('Esse horário acabou de ser pedido por outra pessoa. Escolha outro.',4000);await agLoad()}}
 /* ---- financeiro ---- */
 const brl=x=>'R$ '+(+x).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
@@ -889,11 +890,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   c.bloq=(c.bloq||[]).concat([{d1,d2:d2&&d2!==d1?d2:'',a:x||'',b:y||''}]);c.bd1=c.bd2=c.ba=c.bb='';try{await setDoc(doc(db,'agenda',S.user.uid),{bloq:c.bloq.filter(z=>(z.d2||z.d1)>=hoje())},{merge:true});toast('Bloqueado')}catch(e){toast('Erro ao salvar: '+(e.code||e.message),4000)}render()}
  else if(a==='agBloqRm'){const c=S.agc;c.bloq=(c.bloq||[]).filter((_,i)=>i!==+b.dataset.i);try{await setDoc(doc(db,'agenda',S.user.uid),{bloq:c.bloq},{merge:true});toast('Removido')}catch(e){toast('Erro: '+(e.code||e.message),4000)}render()}
  else if(a==='agBloq'){const r=(S.agr||[]).find(z=>z.id===b.dataset.id);if(!r||!r.uid)return;if(!confirm('Bloquear esta pessoa? Ela não poderá mais pedir horários pelo seu link.'))return;
-  try{await setDoc(doc(db,'bloqueios',S.user.uid+'_'+r.uid),{pid:S.user.uid,uid:r.uid,nome:String((r.c||{}).nome||'').slice(0,60),tel:String((r.c||{}).tel||'').slice(0,20),t:Date.now()});await setDoc(doc(db,'reservas',r.id),{st:'recusada'},{merge:true});await agCarrega();toast('Pessoa bloqueada')}catch(x){toast('Erro: '+(x.code||x.message),4000)}}
+  try{await setDoc(doc(db,'bloqueios',S.user.uid+'_'+r.uid),{pid:S.user.uid,uid:r.uid,nome:String((r.c||{}).nome||'').slice(0,60),tel:String((r.c||{}).tel||'').slice(0,20),t:Date.now()});await setDoc(doc(db,'reservas',r.id),{st:'recusada'},{merge:true});await ocMir(r.id,{...r,st:'recusada'});await agCarrega();toast('Pessoa bloqueada')}catch(x){toast('Erro: '+(x.code||x.message),4000)}}
  else if(a==='agDesbloq'){try{await deleteDoc(doc(db,'bloqueios',b.dataset.id));S.agk=(S.agk||[]).filter(k=>k.id!==b.dataset.id);toast('Desbloqueada')}catch(x){toast('Erro: '+(x.code||x.message),4000)}render()}
  else if(a==='agCopiar'){try{await navigator.clipboard.writeText(agLink());toast('Link copiado')}catch(_){toast('Copie o link na tela')}}
  else if(a==='agEnviarLink'){const u=agLink();if(navigator.share)navigator.share({title:'Agende sua aula',text:'Agende sua aula:',url:u}).catch(()=>{});else window.open('https://wa.me/?text='+encodeURIComponent('Agende sua aula: '+u),'_blank')}
- else if(a==='agAcao'){try{await setDoc(doc(db,'reservas',b.dataset.id),{st:b.dataset.v},{merge:true});await agCarrega();toast(b.dataset.v==='confirmada'?'Aula confirmada':'Atualizado')}catch(x){toast('Erro: '+(x.code||x.message),4000)}}
+ else if(a==='agAcao'){try{await setDoc(doc(db,'reservas',b.dataset.id),{st:b.dataset.v},{merge:true});{const r0=(S.agall||[]).find(z=>z.id===b.dataset.id);if(r0)await ocMir(r0.id,{...r0,st:b.dataset.v})}await agCarrega();toast(b.dataset.v==='confirmada'?'Aula confirmada':'Atualizado')}catch(x){toast('Erro: '+(x.code||x.message),4000)}}
  else if(a==='cfTab'){S.cft=b.dataset.v;render();scrollTo(0,0)}
  else if(a==='agTab'){S.agt=b.dataset.v;render()}
  else if(a==='agCalDia'){S.agd=S.agd===b.dataset.d?'':b.dataset.d;render()}
@@ -904,7 +905,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
  else if(a==='agT'){S.agb.hr=b.dataset.h;render();setTimeout(()=>{const e=document.querySelector('[data-bind=agn]');if(e)e.scrollIntoView({block:'center'})},50)}
  else if(a==='agEnviar')agEnviar();
  else if(a==='ativaPush')enablePush();
- else if(a==='agCancela'){if(!confirm('Cancelar este pedido?'))return;try{await setDoc(doc(db,'reservas',b.dataset.id),{st:'cancelada'},{merge:true});await agLoad()}catch(x){toast('Erro: '+(x.code||x.message),4000)}}
+ else if(a==='agCancela'){if(!confirm('Cancelar este pedido?'))return;try{await setDoc(doc(db,'reservas',b.dataset.id),{st:'cancelada'},{merge:true});{const r0=((S.agb||{}).mine||[]).find(z=>z.id===b.dataset.id);if(r0)await ocMir(r0.id,{...r0,st:'cancelada'})}await agLoad()}catch(x){toast('Erro: '+(x.code||x.message),4000)}}
  else if(a==='asAceite'){S.aceite=!S.aceite;render()}
  else if(a==='trialGo')trialGo();
  else if(a==='pagar')pagar(b.dataset.k);
