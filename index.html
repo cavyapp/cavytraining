@@ -266,7 +266,7 @@ body.lock{position:fixed;left:0;right:0;width:100%;overflow:hidden}.sheetbg{over
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,getDoc,setDoc,deleteDoc,collection,query,where,getDocs} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const VER='43';
+const VER='44';
 const fb=initializeApp({apiKey:"AIzaSyAM7rVZUCXoJyc33fEPX-nUXO3Dwy9dhmE",authDomain:"cavy-training.firebaseapp.com",projectId:"cavy-training",storageBucket:"cavy-training.firebasestorage.app",messagingSenderId:"1064466932136",appId:"1:1064466932136:web:a34ef0deeeb7d877663d9d"});
 const auth=getAuth(fb);let db;try{db=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=getFirestore(fb)}
 const soft=(p,ms=6000)=>Promise.race([p,new Promise(r=>setTimeout(()=>r('q'),ms))]);
@@ -649,7 +649,7 @@ async function trialGo(){if(!S.aceite)return toast('Marque o aceite da Política
  try{if(!S.as){await setDoc(doc(db,'assin',S.user.uid),{status:'pending',email:mail(),nome:S.user.displayName||'',aceite:true,criado:Date.now()})}
  const r=await fetch(PAY_URL+'/ativar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:await S.user.getIdToken()})}).then(x=>x.json());
  if(r.r==='usado'||r.r==='limite'){S.asUsado=true;await carregaAssin();toast(r.r==='usado'?'Este e-mail já usou o teste. Escolha um plano para continuar.':'Muitos testes deste endereço hoje. Tente amanhã ou assine.',4500);render();return}
- await carregaAssin();if(asEstado().st!=='ativo')toast('Não foi possível ativar o teste agora. Tente de novo.',4000);else toast('Teste ativado! Bom treino.');render()}catch(e){toast('Erro ao ativar: '+(e.code||e.message),4000)}}
+ await carregaAssin();if(asEstado().st!=='ativo')toast('Não foi possível ativar o teste agora. Tente de novo.',4000);else toast('Teste ativado! Bom treino.');render()}catch(e){toast('Não foi possível ativar o teste agora. Se este e-mail já usou o teste, escolha um plano para continuar.',5000)}}
 async function pagar(k){try{toast('Abrindo o pagamento…',2000);const r=await fetch(PAY_URL+'/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:await S.user.getIdToken(),plano:k})}).then(x=>x.json());if(r.url)location.href=r.url;else toast('Pagamento indisponível no momento. Fale com a Cavy.',4000)}catch(e){toast('Erro: '+(e.code||e.message),4000)}}
 /* painel do administrador */
 async function admCarrega(){try{const q=await getDocs(collection(db,'assin'));S.adl=q.docs.map(d=>({id:d.id,...d.data()}))}catch(e){S.adl=[];toast('Erro: '+(e.code||e.message),4000)}render()}
