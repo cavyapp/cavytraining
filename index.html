@@ -266,7 +266,7 @@ body.lock{position:fixed;left:0;right:0;width:100%;overflow:hidden}.sheetbg{over
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,getDoc,setDoc,deleteDoc,collection,query,where,getDocs} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const VER='44';
+const VER='45';
 const fb=initializeApp({apiKey:"AIzaSyAM7rVZUCXoJyc33fEPX-nUXO3Dwy9dhmE",authDomain:"cavy-training.firebaseapp.com",projectId:"cavy-training",storageBucket:"cavy-training.firebasestorage.app",messagingSenderId:"1064466932136",appId:"1:1064466932136:web:a34ef0deeeb7d877663d9d"});
 const auth=getAuth(fb);let db;try{db=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=getFirestore(fb)}
 const soft=(p,ms=6000)=>Promise.race([p,new Promise(r=>setTimeout(()=>r('q'),ms))]);
@@ -363,7 +363,7 @@ function vTreino(){const T=S.tr,a=S.alunos.find(x=>x.id===T.id),d=T.divs[T.cur];
  <input class="in" style="min-height:44px;font-size:14px;margin-bottom:8px" placeholder="Observação para o aluno" data-bind="ex" data-f="o" data-i="${i}" value="${esc(e.o)}"><input class="in" style="min-height:44px;font-size:14px" placeholder="Link do vídeo no YouTube (opcional)" inputmode="url" data-bind="ex" data-f="v" data-i="${i}" value="${esc(e.v||'')}">${e.v&&!ytid(e.v)?'<p class="hint" style="color:#C62A47;margin-top:6px">Link do YouTube inválido.</p>':''}${e.lid?howHtml(e):''}</div>`).join('')}
  <button class="btn o" data-act="addEx">+ Adicionar exercício</button>
  <div class="bar"><button class="btn" data-act="salvarTreino">${S.dirty?'Salvar treino':'Salvo'}</button></div><div style="height:150px"></div>`}
-const howBody=x=>`<div class="how"><div class="im1"><img src="ex/${x.id}.jpg" alt="Posição inicial e final do exercício" loading="lazy"></div><p class="hint" style="margin:6px 0 8px">${esc(x.g)} · ${esc(x.q)}. Esquerda: início. Direita: fim.</p>${x.p&&x.p.length?`<ol>${x.p.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:''}</div>`;
+const howBody=x=>`<div class="how"><div class="im1"><img src="ex/${x.id}.jpg" alt="Posição inicial e final do exercício" loading="lazy"></div><p class="hint" style="margin:6px 0 8px">${esc(x.g)} · ${esc(x.q)}. Esquerda: início. Direita: fim.</p>${x.p&&x.p.length?`<ol>${x.p.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:''}<a class="btn o s" style="display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;margin-top:8px" href="https://www.youtube.com/results?search_query=${encodeURIComponent(x.n+' execução correta')}" target="_blank" rel="noopener noreferrer">${ic('play',14)} Ver no YouTube</a></div>`;
 function howHtml(e){const x=libById(e.lid);if(!x)return '';const o=(S.open||{})[e.id];return `<button class="btn o s" style="margin-top:10px;width:100%" data-act="how" data-k="${e.id}">${o?'Esconder':'Ver'} como fazer</button>`+(o?howBody(x):'')}
 const CLN=()=>location.pathname.replace(/index\.html$/,'')==='/',BASEU=()=>location.origin+location.pathname.replace(/index\.html$/,''),SLR=/^[a-z0-9-]{3,20}$/;
 const alink=()=>{const s=S.prof.slug||S.user.uid;return CLN()&&SLR.test(s)?location.origin+'/'+s:BASEU()+'?p='+s};
