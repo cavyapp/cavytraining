@@ -271,7 +271,7 @@ body.lock{position:fixed;left:0;right:0;width:100%;overflow:hidden}.sheetbg{over
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,getDoc,setDoc,deleteDoc,collection,query,where,getDocs} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-const VER='59';
+const VER='60';
 const fb=initializeApp({apiKey:"AIzaSyAM7rVZUCXoJyc33fEPX-nUXO3Dwy9dhmE",authDomain:"cavy-training.firebaseapp.com",projectId:"cavy-training",storageBucket:"cavy-training.firebasestorage.app",messagingSenderId:"1064466932136",appId:"1:1064466932136:web:a34ef0deeeb7d877663d9d"});
 const auth=getAuth(fb);let db;try{db=initializeFirestore(fb,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){db=getFirestore(fb)}
 const soft=(p,ms=6000)=>Promise.race([p,new Promise(r=>setTimeout(()=>r('q'),ms))]);
@@ -637,7 +637,7 @@ function vDesDet(){const d=(S.dl||[]).find(x=>x.id===S.dv);if(!d){S.dv=null;retu
 const ADMIN_EMAIL="cavy.suporte@gmail.com";
 const PAY_URL="https://cavytraining-pay.cavy-suporte.workers.dev";
 const TESTE_DIAS=7;
-const PLANOS=[{k:'ass',n:'Mensal, renova sozinho',v:39.9,t:'por mês',d:'No cartão. Cancele quando quiser pelo Mercado Pago.'},{k:'m1',n:'1 mês, sem renovar',v:39.9,t:'pagamento único',d:'Pix ou cartão. Pague de novo só se quiser continuar.'}];
+const PLANOS=[{k:'ass',n:'Cartão, renova sozinho',v:39.9,t:'por mês',d:'Cancele quando quiser pelo Mercado Pago.'},{k:'m1',n:'Cartão, 1 mês',v:39.9,t:'uma vez',d:'Não renova sozinho.'},{k:'m1',n:'Pix, 1 mês',v:39.9,t:'uma vez',d:'Não renova sozinho.'}];
 const isAdm=()=>!!(S.user&&(S.user.email||'').toLowerCase()===ADMIN_EMAIL);
 const tsMs=x=>!x?0:x.toMillis?x.toMillis():x.getTime?x.getTime():(+x||0);
 async function carregaAssin(){S.as=null;if(!PAY_URL)return;try{const sn=await getDoc(doc(db,'assin',S.user.uid));S.as=sn.exists()?sn.data():null}catch(e){S.as=null;toast('Erro ao ler a assinatura: '+(e.code||e.message),4000)}}
